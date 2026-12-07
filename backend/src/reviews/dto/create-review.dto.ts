@@ -1,0 +1,22 @@
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+
+export class CreateReviewDto {
+  @IsInt()
+  @Min(1)
+  bookId: number;
+
+  // Temporary: in week 8 this comes from the login token instead of the body.
+  @IsInt()
+  @Min(1)
+  userId: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  text?: string;
+}

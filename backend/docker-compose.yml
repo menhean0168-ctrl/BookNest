@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    container_name: booknest-db
+    environment:
+      POSTGRES_USER: booknest
+      POSTGRES_PASSWORD: booknest
+      POSTGRES_DB: booknest
+    ports:
+      - '5432:5432'
+    volumes:
+      - booknest-data:/var/lib/postgresql/data
+
+volumes:
+  booknest-data:

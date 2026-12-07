@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  reader
+  admin
+}
+
+enum BookStatus {
+  pending
+  approved
+  rejected
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(reader)
+  createdAt    DateTime @default(now())
+
+  suggestedBooks Book[]            @relation("SuggestedBy")
+  reviews        Review[]
+  readingList    ReadingListItem[]
+}
+
+model Category {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  books Book[]
+}
+
+model Book {
+  id            Int        @id @default(autoincrement())
+  title         String
+  author        String
+  description   String     @default("")
+  year          Int?
+  coverUrl      String     @default("")
+  status        BookStatus @default(pending)
+  createdAt     DateTime   @default(now())
+
+  categoryId    Int
+  category      Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  suggestedById Int?
+  suggestedBy   User?      @relation("SuggestedBy", fields: [suggestedById], references: [id], onDelete: SetNull)
+
+  reviews     Review[]
+  readingList ReadingListItem[]
+
+  @@index([categoryId])
+  @@index([status])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  rating    Int
+  text      String   @default("")
+  createdAt DateTime @default(now())
+
+  bookId Int
+  book   Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, bookId])
+  @@index([bookId])
+}
+
+// Junction table: User <-> Book (many-to-many) with its own data (status)
+model ReadingListItem {
+  id     Int    @id @default(autoincrement())
+  status String @default("want to read")
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  bookId Int
+  book   Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId])
+}

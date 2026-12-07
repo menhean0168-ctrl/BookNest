@@ -1,0 +1,133 @@
+@base = http://localhost:3000
+
+### Categories
+GET {{base}}/categories
+
+###
+POST {{base}}/categories
+Content-Type: application/json
+
+{ "name": "Poetry" }
+
+###
+# 400: empty name
+POST {{base}}/categories
+Content-Type: application/json
+
+{ "name": "" }
+
+###
+# 409: category still has books
+DELETE {{base}}/categories/1
+
+### Books
+GET {{base}}/books?status=approved
+
+###
+# search + filter + pagination (total count is in the X-Total-Count header)
+GET {{base}}/books?q=history&categoryId=2&page=1&limit=5
+
+###
+GET {{base}}/books/1
+
+###
+# 404
+GET {{base}}/books/999
+
+###
+# 400: id is not a number
+GET {{base}}/books/abc
+
+###
+# Reader suggests a book (starts as pending)
+POST {{base}}/books
+Content-Type: application/json
+
+{ "title": "Dune", "author": "Frank Herbert", "categoryId": 1, "suggestedById": 1 }
+
+###
+# Admin approves it
+PATCH {{base}}/books/10
+Content-Type: application/json
+
+{ "status": "approved", "description": "A desert planet and a fight over spice." }
+
+###
+# 400: unknown field and empty title
+POST {{base}}/books
+Content-Type: application/json
+
+{ "title": "", "author": "X", "categoryId": 1, "foo": 1 }
+
+###
+# 400: category does not exist
+POST {{base}}/books
+Content-Type: application/json
+
+{ "title": "Ghost", "author": "X", "categoryId": 99 }
+
+###
+DELETE {{base}}/books/10
+
+### Reviews
+GET {{base}}/reviews?bookId=1
+
+###
+POST {{base}}/reviews
+Content-Type: application/json
+
+{ "bookId": 3, "userId": 1, "rating": 5, "text": "Powerful." }
+
+###
+# 400: rating out of range
+POST {{base}}/reviews
+Content-Type: application/json
+
+{ "bookId": 3, "userId": 1, "rating": 6 }
+
+###
+# 409: this user already reviewed this book
+POST {{base}}/reviews
+Content-Type: application/json
+
+{ "bookId": 1, "userId": 1, "rating": 4 }
+
+###
+PATCH {{base}}/reviews/1
+Content-Type: application/json
+
+{ "rating": 4, "text": "Still good on a re-read." }
+
+###
+DELETE {{base}}/reviews/1
+
+### Users
+GET {{base}}/users?email=dara@example.com
+
+###
+POST {{base}}/users
+Content-Type: application/json
+
+{ "name": "Vanna", "email": "vanna@example.com", "password": "password123" }
+
+###
+# 204. Transaction: removes their reviews and list items, keeps books they suggested
+DELETE {{base}}/users/3
+
+### Reading list
+GET {{base}}/reading-list?userId=1
+
+###
+POST {{base}}/reading-list
+Content-Type: application/json
+
+{ "userId": 1, "bookId": 3 }
+
+###
+PATCH {{base}}/reading-list/1
+Content-Type: application/json
+
+{ "status": "read" }
+
+###
+DELETE {{base}}/reading-list/1

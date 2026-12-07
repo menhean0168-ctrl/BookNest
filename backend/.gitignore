@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+src/generated
+*.log
+coverage
+.agents
+.claude
+AGENTS.md
+CLAUDE.md
