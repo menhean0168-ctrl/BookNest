@@ -1,31 +1,98 @@
 @base = http://localhost:3000
 
-### Categories
+### ---------- Auth ----------
+# Log in as the admin. REST Client keeps the token for the requests below.
+# @name loginAdmin
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@example.com", "password": "admin12345" }
+
+###
+# @name loginReader
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "dara@example.com", "password": "reader12345" }
+
+###
+# @name loginOtherReader
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "sokha@example.com", "password": "reader12345" }
+
+###
+@admin = {{loginAdmin.response.body.accessToken}}
+@dara = {{loginReader.response.body.accessToken}}
+@sokha = {{loginOtherReader.response.body.accessToken}}
+
+# 401: wrong password
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "dara@example.com", "password": "wrong-password" }
+
+###
+# 201: register (always a reader). 409 if the email is taken
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{ "name": "Vanna", "email": "vanna@example.com", "password": "password123" }
+
+###
+# 400: you cannot choose your own role
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{ "name": "Hacker", "email": "hacker@example.com", "password": "password123", "role": "admin" }
+
+###
+# 200 with a token, 401 without
+GET {{base}}/auth/me
+Authorization: Bearer {{dara}}
+
+###
+# 401
+GET {{base}}/auth/me
+
+### ---------- Categories ----------
+# public
 GET {{base}}/categories
 
 ###
+# 403: a reader cannot create categories
 POST {{base}}/categories
+Authorization: Bearer {{dara}}
 Content-Type: application/json
 
 { "name": "Poetry" }
 
 ###
-# 400: empty name
+# 201: admin
 POST {{base}}/categories
+Authorization: Bearer {{admin}}
 Content-Type: application/json
 
-{ "name": "" }
+{ "name": "Poetry" }
 
 ###
 # 409: category still has books
 DELETE {{base}}/categories/1
+Authorization: Bearer {{admin}}
 
-### Books
-GET {{base}}/books?status=approved
+### ---------- Books ----------
+# public: approved books only
+GET {{base}}/books
 
 ###
 # search + filter + pagination (total count is in the X-Total-Count header)
 GET {{base}}/books?q=history&categoryId=2&page=1&limit=5
+
+###
+# 401 anonymous, 403 reader, 200 admin
+GET {{base}}/books?status=pending
+Authorization: Bearer {{admin}}
 
 ###
 GET {{base}}/books/1
@@ -39,95 +106,137 @@ GET {{base}}/books/999
 GET {{base}}/books/abc
 
 ###
-# Reader suggests a book (starts as pending)
+# Book 7 is Dara's pending suggestion: 401 anonymous, 403 for Sokha, 200 for Dara and the admin
+GET {{base}}/books/7
+Authorization: Bearer {{sokha}}
+
+###
+# 201: a reader's suggestion. status and description are ignored (always "pending"), suggestedById is the token's user
 POST {{base}}/books
+Authorization: Bearer {{dara}}
 Content-Type: application/json
 
-{ "title": "Dune", "author": "Frank Herbert", "categoryId": 1, "suggestedById": 1 }
+{ "title": "Dune", "author": "Frank Herbert", "categoryId": 1, "status": "approved" }
 
 ###
-# Admin approves it
-PATCH {{base}}/books/10
-Content-Type: application/json
-
-{ "status": "approved", "description": "A desert planet and a fight over spice." }
-
-###
-# 400: unknown field and empty title
+# 400: suggestedById is not accepted in the body
 POST {{base}}/books
+Authorization: Bearer {{dara}}
 Content-Type: application/json
 
-{ "title": "", "author": "X", "categoryId": 1, "foo": 1 }
+{ "title": "Dune", "author": "Frank Herbert", "categoryId": 1, "suggestedById": 3 }
 
 ###
-# 400: category does not exist
-POST {{base}}/books
+# 403: a reader cannot approve books
+PATCH {{base}}/books/7
+Authorization: Bearer {{dara}}
 Content-Type: application/json
 
-{ "title": "Ghost", "author": "X", "categoryId": 99 }
+{ "status": "approved" }
 
 ###
-DELETE {{base}}/books/10
+# 200: admin approves
+PATCH {{base}}/books/7
+Authorization: Bearer {{admin}}
+Content-Type: application/json
 
-### Reviews
+{ "status": "approved" }
+
+###
+# 403 for a reader; 204 for the admin
+DELETE {{base}}/books/7
+Authorization: Bearer {{dara}}
+
+### ---------- Reviews ----------
+# public (each review has userName)
 GET {{base}}/reviews?bookId=1
 
 ###
+# 201: userId comes from the token. 409 if you already reviewed this book
 POST {{base}}/reviews
+Authorization: Bearer {{sokha}}
 Content-Type: application/json
 
-{ "bookId": 3, "userId": 1, "rating": 5, "text": "Powerful." }
+{ "bookId": 2, "rating": 4, "text": "Great read" }
 
 ###
-# 400: rating out of range
+# 400: userId is not accepted in the body
 POST {{base}}/reviews
+Authorization: Bearer {{sokha}}
 Content-Type: application/json
 
-{ "bookId": 3, "userId": 1, "rating": 6 }
+{ "bookId": 3, "rating": 4, "userId": 1 }
 
 ###
-# 409: this user already reviewed this book
-POST {{base}}/reviews
-Content-Type: application/json
-
-{ "bookId": 1, "userId": 1, "rating": 4 }
-
-###
+# Review 1 is Dara's. 403: Sokha (and even the admin) cannot edit it
 PATCH {{base}}/reviews/1
+Authorization: Bearer {{sokha}}
 Content-Type: application/json
 
-{ "rating": 4, "text": "Still good on a re-read." }
+{ "rating": 1 }
 
 ###
+# 200: the author
+PATCH {{base}}/reviews/1
+Authorization: Bearer {{dara}}
+Content-Type: application/json
+
+{ "rating": 5 }
+
+###
+# 403 for Sokha; 204 for Dara or the admin
 DELETE {{base}}/reviews/1
+Authorization: Bearer {{sokha}}
 
-### Users
+### ---------- Users ----------
+# 403 for a reader, 200 for the admin
 GET {{base}}/users?email=dara@example.com
+Authorization: Bearer {{admin}}
 
 ###
-POST {{base}}/users
+# 200: yourself. 403: someone else (Dara asking for user 2)
+GET {{base}}/users/2
+Authorization: Bearer {{dara}}
+
+###
+# 400: the role cannot be changed
+PATCH {{base}}/users/1
+Authorization: Bearer {{dara}}
 Content-Type: application/json
 
-{ "name": "Vanna", "email": "vanna@example.com", "password": "password123" }
+{ "role": "admin" }
 
 ###
-# 204. Transaction: removes their reviews and list items, keeps books they suggested
+# 403 for Dara (not her account). 204 for Sokha deleting herself, or the admin.
+# Transaction: removes their reviews and list items, keeps books they suggested
 DELETE {{base}}/users/3
+Authorization: Bearer {{dara}}
 
-### Reading list
-GET {{base}}/reading-list?userId=1
+### ---------- Reading list (private) ----------
+# 200: only Dara's own items. 401 without a token
+GET {{base}}/reading-list
+Authorization: Bearer {{dara}}
 
 ###
+# 201: userId comes from the token
 POST {{base}}/reading-list
+Authorization: Bearer {{dara}}
 Content-Type: application/json
 
-{ "userId": 1, "bookId": 3 }
+{ "bookId": 3 }
+
+###
+# Item 1 is Dara's. 403 for Sokha and for the admin
+GET {{base}}/reading-list/1
+Authorization: Bearer {{sokha}}
 
 ###
 PATCH {{base}}/reading-list/1
+Authorization: Bearer {{dara}}
 Content-Type: application/json
 
 { "status": "read" }
 
 ###
 DELETE {{base}}/reading-list/1
+Authorization: Bearer {{dara}}

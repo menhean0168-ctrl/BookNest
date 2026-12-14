@@ -5,11 +5,6 @@ export class CreateReviewDto {
   @Min(1)
   bookId: number;
 
-  // Temporary: in week 8 this comes from the login token instead of the body.
-  @IsInt()
-  @Min(1)
-  userId: number;
-
   @IsInt()
   @Min(1)
   @Max(5)

@@ -1,20 +1,17 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import SuggestBookForm from '@/components/SuggestBookForm.vue'
-import { useAuthStore } from '@/stores/auth'
 import { useBooksStore } from '@/stores/books'
 import type { BookSuggestion } from '@/types'
 
 const store = useBooksStore()
-const auth = useAuthStore()
 const message = ref('')
 
 onMounted(() => store.fetchCategories())
 
 async function onSubmit(s: BookSuggestion) {
   message.value = ''
-  if (!auth.user) return
-  await store.suggestBook(s, auth.user.id)
+  await store.suggestBook(s)
   if (!store.error) message.value = `"${s.title}" was sent for admin approval.`
 }
 </script>

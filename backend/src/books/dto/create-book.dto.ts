@@ -43,10 +43,4 @@ export class CreateBookDto {
   @IsOptional()
   @IsEnum(BookStatus)
   status?: BookStatus;
-
-  // Temporary: in week 8 this comes from the login token instead of the body.
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  suggestedById?: number | null;
 }

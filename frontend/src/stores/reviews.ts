@@ -2,13 +2,11 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import * as booksApi from '@/api/books'
 import * as reviewsApi from '@/api/reviews'
-import { getUsers } from '@/api/users'
-import type { Book, Review, User } from '@/types'
+import type { Book, Review } from '@/types'
 
 export const useReviewsStore = defineStore('reviews', () => {
   const book = ref<Book | null>(null)
   const reviews = ref<Review[]>([])
-  const users = ref<User[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
 
@@ -17,14 +15,9 @@ export const useReviewsStore = defineStore('reviews', () => {
     error.value = null
     book.value = null
     try {
-      const [b, r, u] = await Promise.all([
-        booksApi.getBook(id),
-        reviewsApi.getReviewsForBook(id),
-        getUsers(),
-      ])
+      const [b, r] = await Promise.all([booksApi.getBook(id), reviewsApi.getReviewsForBook(id)])
       book.value = b
       reviews.value = r
-      users.value = u
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Something went wrong'
     } finally {
@@ -42,5 +35,5 @@ export const useReviewsStore = defineStore('reviews', () => {
     }
   }
 
-  return { book, reviews, users, loading, error, loadBook, removeReview }
+  return { book, reviews, loading, error, loadBook, removeReview }
 })

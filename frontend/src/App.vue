@@ -23,7 +23,10 @@ function logout() {
       <template v-if="auth.user">
         {{ auth.user.name }} <button @click="logout">Log out</button>
       </template>
-      <RouterLink v-else to="/login">Log in</RouterLink>
+      <template v-else>
+        <RouterLink to="/login">Log in</RouterLink> ·
+        <RouterLink to="/register">Register</RouterLink>
+      </template>
     </span>
   </header>
   <main>
