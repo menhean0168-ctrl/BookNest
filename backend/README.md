@@ -10,7 +10,7 @@ You need Node 22+ and Docker.
 
 ```sh
 cd backend
-cp .env.example .env     # on Windows: copy .env.example .env
+cp .env.example .env     # on Windows: copy .env.example .env, then set JWT_SECRET in it
 npm install              # also runs `prisma generate`
 npm run db:up            # PostgreSQL in Docker on localhost:5432
 npm run migrate -- --name init   # creates the tables (prisma migrate dev)
@@ -18,8 +18,12 @@ npm run seed             # realistic data; safe to run again (it resets the tabl
 npm run start:dev        # API at http://localhost:3000
 ```
 
-Try it with `requests.http` (VS Code REST Client). Demo logins from the seed (login itself comes in week 8):
-`admin@example.com` / `admin12345` and `dara@example.com` / `reader12345`.
+`JWT_SECRET` in `.env` is required (at least 32 characters, the API refuses to start without it). Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
+Try it with `requests.http` (VS Code REST Client; it logs in and reuses the tokens). Demo logins from the seed:
+`admin@example.com` / `admin12345`, `dara@example.com` / `reader12345`, `sokha@example.com` / `reader12345`.
+
+Passwords are hashed with argon2id, so after pulling M3 run `npm run seed` again (old bcrypt hashes from M2 will not log in).
 
 Other commands:
 
@@ -43,7 +47,9 @@ If port 5432 is already used on your machine, change the left side of `5432:5432
 
 ## Decisions and limits
 
-- `userId` and `suggestedById` come from the request body for now. In week 8 they will come from the login token, and the roles in the contract will be enforced.
+- Auth (M3): `src/auth/` has register/login, a global JWT guard (every route needs a login unless it is `@Public()`), a roles guard (`@Roles('admin')`), and ownership checks in the services (`src/auth/access.ts`). `userId` and `suggestedById` come from the token, never from the body.
+- Logout is client-side only: a JWT stays valid until it expires (1 hour). The API re-reads the user from the database on every request, so deleting a user cuts them off at once.
 - The rating range (1-5) is checked by validation, not by a database constraint.
 - `GET /books` returns a plain array like json-server did. Pagination is optional (`page`, `limit`) and the total is in the `X-Total-Count` header.
-- `GET /reading-list` replaces json-server's `/readingList`.
+- `GET /reading-list` returns the logged-in user's own list.
+- Security checklist and findings: [`../docs/SECURITY.md`](../docs/SECURITY.md).

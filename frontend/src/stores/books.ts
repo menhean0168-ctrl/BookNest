@@ -34,9 +34,9 @@ export const useBooksStore = defineStore('books', () => {
       categories.value = await getCategories()
     })
 
-  const suggestBook = (s: BookSuggestion, userId: number) =>
+  const suggestBook = (s: BookSuggestion) =>
     run(async () => {
-      await booksApi.createSuggestion(s, userId)
+      await booksApi.createSuggestion(s)
     })
 
   const setStatus = (id: number, status: BookStatus) =>

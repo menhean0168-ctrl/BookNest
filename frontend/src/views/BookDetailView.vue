@@ -14,8 +14,6 @@ watch(
   (id) => store.loadBook(Number(id)),
   { immediate: true },
 )
-
-const userName = (id: number) => store.users.find((u) => u.id === id)?.name ?? 'Unknown'
 </script>
 
 <template>
@@ -34,8 +32,7 @@ const userName = (id: number) => store.users.find((u) => u.id === id)?.name ?? '
         v-for="r in store.reviews"
         :key="r.id"
         :review="r"
-        :user-name="userName(r.userId)"
-        :can-edit="r.userId === auth.user?.id"
+        :can-delete="r.userId === auth.user?.id || auth.isAdmin"
         @delete="store.removeReview"
       />
     </ul>

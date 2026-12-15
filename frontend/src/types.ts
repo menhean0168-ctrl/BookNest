@@ -8,6 +8,11 @@ export interface User {
   role: Role
 }
 
+export interface AuthResponse {
+  accessToken: string
+  user: User
+}
+
 export interface Category {
   id: number
   name: string
@@ -31,6 +36,7 @@ export interface Review {
   userId: number
   rating: number // whole number 1-5
   text: string
+  userName: string // the reviewer's name, sent by the API
 }
 
 export type BookSuggestion = Pick<Book, 'title' | 'author' | 'categoryId'>

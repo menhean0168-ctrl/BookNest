@@ -1,24 +1,24 @@
 # BookNest frontend
 
-Vue 3 + TypeScript + Vite + Vue Router + Pinia, with a mock API from json-server.
+Vue 3 + TypeScript + Vite + Vue Router + Pinia, talking to the NestJS API in `../backend`.
 
 ## How to run
 
 ```sh
 npm install
-npm run api   # terminal 1: mock API at http://localhost:3000 (reads db.json)
+# terminal 1: start the backend (see ../backend/README.md), API at http://localhost:3000
 npm run dev   # terminal 2: app at http://localhost:5173
 ```
 
-Demo logins (any password of 8+ characters): `dara@example.com` (reader), `admin@example.com` (admin).
+Demo logins (from the backend seed): `dara@example.com` / `reader12345` (reader), `admin@example.com` / `admin12345` (admin). Or register a new account.
 
-To reset the data, restore `db.json` from git (`git checkout db.json`). The API writes changes into it.
+Another API address: set `VITE_API_URL` (default `http://localhost:3000`).
 
 ## Structure
 
-- `db.json`: one array per entity, linked by ids (`categoryId`, `bookId`, `userId`).
-- `src/api/`: `http.ts` plus one file per resource.
-- `src/stores/`: Pinia stores (`books`, `reviews`, `auth`).
+- `src/api/`: `http.ts` (adds the `Authorization` header), `token.ts` (the only file that touches the token in the browser) plus one file per resource.
+- `src/stores/`: Pinia stores (`books`, `reviews`, `auth`). `auth` holds the user and restores the session on page load.
+- `src/router/index.ts`: route guards (`requiresAuth`, `requiresAdmin`, `guestOnly`). They only shape the UI; the API enforces the rules.
 - `src/views/`, `src/components/`: pages and reusable components.
 
 ## Checks

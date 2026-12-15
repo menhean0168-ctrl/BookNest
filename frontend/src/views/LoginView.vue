@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -15,7 +15,7 @@ const submitting = ref(false)
 function validate(): boolean {
   errors.value = {}
   if (!/^\S+@\S+\.\S+$/.test(form.email)) errors.value.email = 'Enter a valid email'
-  if (form.password.length < 8) errors.value.password = 'Password must be at least 8 characters'
+  if (!form.password) errors.value.password = 'Enter your password'
   return Object.keys(errors.value).length === 0
 }
 
@@ -24,13 +24,10 @@ async function onSubmit() {
   if (!validate()) return
   submitting.value = true
   try {
-    const ok = await auth.login(form.email)
-    if (!ok) {
-      formError.value = 'Wrong email or password'
-      return
-    }
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    await router.push(redirect)
+    await auth.login(form.email, form.password)
+    // only follow redirects inside the app
+    const r = route.query.redirect
+    await router.push(typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/')
   } catch (e) {
     formError.value = e instanceof Error ? e.message : 'Something went wrong'
   } finally {
@@ -55,7 +52,7 @@ async function onSubmit() {
     <p v-if="formError" class="error">{{ formError }}</p>
     <button type="submit" :disabled="submitting">Log in</button>
   </form>
-  <p><small>Demo users: dara@example.com (reader), admin@example.com (admin)</small></p>
+  <p>No account? <RouterLink to="/register">Register</RouterLink></p>
 </template>
 
 <style scoped>

@@ -6,18 +6,9 @@ export const getBooks = (status?: BookStatus) =>
 
 export const getBook = (id: number) => http<Book>(`/books/${id}`)
 
-export const createSuggestion = (s: BookSuggestion, userId: number) =>
-  http<Book>('/books', {
-    method: 'POST',
-    body: JSON.stringify({
-      ...s,
-      description: '',
-      year: null,
-      coverUrl: '',
-      status: 'pending',
-      suggestedById: userId,
-    }),
-  })
+// Who suggested it and the "pending" status are set by the API, from the login token.
+export const createSuggestion = (s: BookSuggestion) =>
+  http<Book>('/books', { method: 'POST', body: JSON.stringify(s) })
 
 export const updateBookStatus = (id: number, status: BookStatus) =>
   http<Book>(`/books/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) })

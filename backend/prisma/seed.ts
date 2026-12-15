@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import bcrypt from 'bcryptjs';
+import argon2 from 'argon2';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const prisma = new PrismaClient({
@@ -14,15 +14,15 @@ async function main() {
   );
 
   // Same order as the M1 db.json: Dara is id 1, Admin is id 2.
-  const hash = (password: string) => bcrypt.hashSync(password, 10);
+  const hash = (password: string) => argon2.hash(password);
   const dara = await prisma.user.create({
-    data: { name: 'Dara', email: 'dara@example.com', passwordHash: hash('reader12345') },
+    data: { name: 'Dara', email: 'dara@example.com', passwordHash: await hash('reader12345') },
   });
   const adminUser = await prisma.user.create({
-    data: { name: 'Admin', email: 'admin@example.com', role: 'admin', passwordHash: hash('admin12345') },
+    data: { name: 'Admin', email: 'admin@example.com', role: 'admin', passwordHash: await hash('admin12345') },
   });
   const sokha = await prisma.user.create({
-    data: { name: 'Sokha', email: 'sokha@example.com', passwordHash: hash('reader12345') },
+    data: { name: 'Sokha', email: 'sokha@example.com', passwordHash: await hash('reader12345') },
   });
 
   const [fiction, science, history, manga] = await Promise.all(

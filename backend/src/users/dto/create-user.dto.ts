@@ -15,6 +15,6 @@ export class CreateUserDto {
 
   @IsString()
   @MinLength(8)
-  @MaxLength(72) // bcrypt ignores anything after 72 bytes
+  @MaxLength(128) // argon2 has no 72-byte limit, but cap it so nobody hashes a huge string
   password: string;
 }
